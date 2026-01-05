@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【调查卷宗 Ω-116】高中数学·克苏鲁博物学图鉴</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,700;1,400&family=MedievalSharp&family=Zhi+Mang+Xing&family=Noto+Serif+SC:wght@300;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/ui.css">
+    <style>
+        /* 地图专用 SVG 样式 */
+        #viewport {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #viewport:active {
+            cursor: grabbing;
+        }
+
+        .map-region {
+            stroke: var(--ink);
+            stroke-width: 1.5;
+            fill-opacity: 0.1;
+            filter: url(#handdrawn);
+            transition: all 0.3s;
+        }
+
+        .map-region:hover {
+            fill-opacity: 0.4;
+            stroke: var(--blood);
+            stroke-width: 2.5;
+        }
+
+        .region-label {
+            font-family: 'MedievalSharp';
+            font-size: 14px;
+            pointer-events: none;
+            fill: var(--ink);
+            text-anchor: middle;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="noise-overlay"></div>
+    <div class="vignette"></div>
+
+    <!-- 启动封面 -->
+    <div id="start-screen">
+        <div class="seal">Ω</div>
+        <h1 style="font-family: 'MedievalSharp'; letter-spacing: 5px;">CLASSIFIED: MATH MAP</h1>
+        <p style="margin-top: 20px; font-style: italic;">点击以解密调查卷宗...</p>
+    </div>
+
+    <div id="paper-container">
+        <!-- HUD 导航 -->
+        <header id="hud">
+            <div class="hud-left">
+                <div class="brass-box">
+                    <span style="font-family: 'MedievalSharp'; font-size: 1.2rem;">理智 (SAN): <span
+                            id="san-val">100</span></span>
+                    <div style="width: 120px; height: 4px; background: rgba(0,0,0,0.2); margin-top: 5px;">
+                        <div id="san-fill"
+                            style="width: 100%; height: 100%; background: var(--blood); transition: width 0.5s;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="hud-right">
+                <div class="brass-box nav-tabs" id="nav-tabs">
+                    <span class="nav-tab active" data-view="map">调查地图</span>
+                    <span class="nav-tab" data-view="bestiary">异生物志</span>
+                    <span class="nav-tab" data-view="journal">调查日志</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 1. 地图视图 -->
+        <section id="map-view" class="view-section active" style="display: flex;">
+            <div id="viewport">
+                <svg id="map-svg" viewBox="0 0 1000 800">
+                    <defs>
+                        <filter id="handdrawn">
+                            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" result="noise" />
+                            <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" />
+                        </filter>
+                        <pattern id="pat-logic" patternUnits="objectBoundingBox" width="1" height="1">
+                            <image href="assets/集合章鱼.png" width="100%" height="100%"
+                                preserveAspectRatio="xMidYMid slice" opacity="0.4" />
+                        </pattern>
+                        <pattern id="pat-functions" patternUnits="objectBoundingBox" width="1" height="1">
+                            <image href="assets/函树.png" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"
+                                opacity="0.4" />
+                        </pattern>
+                        <pattern id="pat-geometry" patternUnits="objectBoundingBox" width="1" height="1">
+                            <image href="assets/勾股定理.png" width="100%" height="100%"
+                                preserveAspectRatio="xMidYMid slice" opacity="0.4" />
+                        </pattern>
+                        <pattern id="pat-chaos" patternUnits="objectBoundingBox" width="1" height="1">
+                            <image href="assets/杨辉三角.png" width="100%" height="100%"
+                                preserveAspectRatio="xMidYMid slice" opacity="0.4" />
+                        </pattern>
+                        <pattern id="pat-limits" patternUnits="objectBoundingBox" width="1" height="1">
+                            <image href="assets/i海马.png" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"
+                                opacity="0.4" />
+                        </pattern>
+                    </defs>
+                    <g id="map-g">
+                        <g stroke="rgba(0,0,0,0.05)" stroke-width="1" fill="none">
+                            <path d="M0,400 L1000,400 M500,0 L500,800" />
+                        </g>
+                        <path class="map-region" data-id="logic" fill="url(#pat-logic)"
+                            d="M150,550 Q250,450 450,580 T400,780 Q200,820 120,650 Z" />
+                        <path class="map-region" data-id="functions" fill="url(#pat-functions)"
+                            d="M600,150 Q800,50 950,300 T850,650 Q700,750 600,600 Q500,400 600,150 Z" />
+                        <path class="map-region" data-id="geometry" fill="url(#pat-geometry)"
+                            d="M380,300 L650,280 L620,550 L350,530 Z" />
+                        <path class="map-region" data-id="chaos" fill="url(#pat-chaos)"
+                            d="M350,50 C550,10 850,50 900,250 L650,350 L350,280 Z" />
+                        <path class="map-region" data-id="limits" fill="url(#pat-limits)"
+                            d="M50,100 C150,50 350,150 300,450 L100,550 Z" />
+                        <g class="labels">
+                            <text x="250" y="680" class="region-label">逻辑荒原</text>
+                            <text x="780" y="450" class="region-label">函树森林</text>
+                            <text x="480" y="420" class="region-label">几何遗迹</text>
+                            <text x="580" y="150" class="region-label">混沌赌场</text>
+                            <text x="180" y="320" class="region-label">极限深渊</text>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+        </section>
+
+        <!-- 2. 博物志视图 -->
+        <section id="bestiary-view" class="view-section"
+            style="background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png'); overflow-y: auto;">
+            <div class="bestiary-grid" id="bestiary-grid"></div>
+        </section>
+
+        <!-- 3. 日志视图 -->
+        <section id="journal-view" class="view-section" style="overflow-y: auto;">
+            <div id="journal-container"></div>
+        </section>
+
+        <!-- 详情弹窗 -->
+        <div id="details-panel">
+            <span class="close-btn" id="close-details">✕ CLOSE</span>
+            <h2 id="d-title"
+                style="font-family: 'MedievalSharp'; color: var(--blood); margin: 20px 0; font-size: 1.8rem;">调查结果</h2>
+            <div
+                style="background: white; padding: 10px; box-shadow: 2px 2px 15px rgba(0,0,0,0.2); transform: rotate(-1deg);">
+                <img id="d-img" src="" style="width: 100%; filter: sepia(0.8); display: block;">
+            </div>
+            <div style="margin-top: 20px;">
+                <p id="d-math"
+                    style="font-family: 'Crimson Text'; font-style: italic; background: rgba(0,0,0,0.05); padding: 10px; margin-top: 5px;">
+                </p>
+                <p id="d-desc" style="margin-top: 15px; line-height: 1.6;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 初始化脚本 -->
+    <script>
+        (function () {
+            const isFileProtocol = window.location.protocol === 'file:';
+
+            window.addEventListener('DOMContentLoaded', () => {
+                const startScreen = document.getElementById('start-screen');
+                if (startScreen) {
+                    if (isFileProtocol) {
+                        startScreen.innerHTML += '<div style="color: #ff4d4d; margin-top: 20px; background: rgba(0,0,0,0.7); padding: 15px; border: 1px solid #ff4d4d; max-width: 80%; line-height: 1.5; font-size: 0.9rem;">' +
+                            '<strong>[ 访问受阻 ]</strong><br>' +
+                            '检测到本地文件协议。由于浏览器安全限制，模块化归档无法直接加载。<br>' +
+                            '请使用 <strong>Live Server</strong> 或其他本地服务器打开此项目。' +
+                            '</div>';
+                    }
+
+                    startScreen.addEventListener('click', function () {
+                        if (isFileProtocol) {
+                            alert("请使用本地服务器打开（如 VS Code Live Server），否则模块化脚本无法加载。");
+                            return;
+                        }
+
+                        this.style.opacity = '0';
+                        setTimeout(() => {
+                            this.remove();
+                            // 广播应用启动事件
+                            window.dispatchEvent(new CustomEvent('app-start'));
+                        }, 500);
+                    });
+                }
+            });
+        })();
+    </script>
+
+    <script type="module">
+        import Core from './js/core.js';
+        import MapEngine from './js/map.js';
+        import ViewManager from './js/views.js';
+
+        // 监听应用启动
+        window.addEventListener('app-start', () => {
+            try {
+                Core.init();
+                MapEngine.init();
+                ViewManager.init();
+            } catch (err) {
+                console.error("Initialization error:", err);
+            }
+        });
+
+        // 导航切换监听
+        const navTabs = document.getElementById('nav-tabs');
+        if (navTabs) {
+            navTabs.addEventListener('click', (e) => {
+                const tab = e.target.closest('.nav-tab');
+                if (tab) {
+                    Core.switchView(tab.dataset.view);
+                }
+            });
+        }
+
+        // 详情面板关闭
+        const closeDetails = document.getElementById('close-details');
+        if (closeDetails) {
+            closeDetails.addEventListener('click', () => {
+                document.getElementById('details-panel').classList.remove('open');
+            });
+        }
+
+        // 监听详情显示
+        window.addEventListener('showDetails', (e) => {
+            const data = e.detail;
+            document.getElementById('d-title').innerText = data.title;
+            document.getElementById('d-math').innerText = data.math;
+            document.getElementById('d-desc').innerText = data.desc;
+            document.getElementById('d-img').src = data.img;
+            document.getElementById('details-panel').classList.add('open');
+        });
+    </script>
+</body>
+
+</html>

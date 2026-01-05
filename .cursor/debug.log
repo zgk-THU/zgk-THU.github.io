@@ -1,0 +1,12 @@
+{"location":"index.html:inline","message":"Non-module script check","data":{"status":"running"},"timestamp":1767609152014,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"index.html:inline","message":"Environment check","data":{"protocol":"file:","host":"","isModuleSupported":true},"timestamp":1767609216445,"sessionId":"debug-session","hypothesisId":"A1"}
+{"location":"index.html:inline","message":"Environment check","data":{"protocol":"http:","host":"127.0.0.1:5500","isModuleSupported":true},"timestamp":1767609364437,"sessionId":"debug-session","hypothesisId":"A1"}
+{"location":"index.html:module","message":"Module script start","data":{},"timestamp":1767609364541,"sessionId":"debug-session","hypothesisId":"A"}
+{"location":"index.html:start-click","message":"Start screen clicked (inline)","data":{"protocol":"http:"},"timestamp":1767609366100,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"index.html:boot","message":"Initializing modules","data":{},"timestamp":1767609366605,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"index.html:nav","message":"Nav tab clicked","data":{"view":"bestiary"},"timestamp":1767609372185,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"index.html:nav","message":"Nav tab clicked","data":{"view":"journal"},"timestamp":1767609376066,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"index.html:nav","message":"Nav tab clicked","data":{"view":"bestiary"},"timestamp":1767609382088,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"index.html:nav","message":"Nav tab clicked","data":{"view":"map"},"timestamp":1767609382945,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"index.html:inline","message":"Environment check","data":{"protocol":"http:","host":"127.0.0.1:5500","isModuleSupported":true},"timestamp":1767609420398,"sessionId":"debug-session","hypothesisId":"A1"}
+{"location":"index.html:module","message":"Module script start","data":{},"timestamp":1767609420442,"sessionId":"debug-session","hypothesisId":"A"}

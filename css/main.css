@@ -1,0 +1,64 @@
+:root {
+    --ink: #1a1a1a;
+    --blood: #8b0000;
+    --parchment: #f2e6ce;
+    --brass: #c5a059;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background-color: #050505;
+    color: var(--ink);
+    font-family: 'Noto Serif SC', serif;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* 噪声与暗角层：必须 pointer-events: none */
+#noise-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10000;
+    opacity: 0.05; background: url("https://www.transparenttextures.com/patterns/felt.png");
+}
+
+.vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.5) 100%);
+}
+
+#paper-container {
+    position: relative;
+    width: 98vw; height: 96vh;
+    background: var(--parchment);
+    background-image: url("https://www.transparenttextures.com/patterns/cream-paper.png");
+    box-shadow: 0 0 50px rgba(0,0,0,0.5);
+    overflow: hidden;
+    z-index: 1;
+    /* 撕裂边缘效果 */
+    clip-path: polygon(
+        0% 2%, 5% 0%, 10% 2%, 15% 1%, 20% 3%, 25% 1%, 30% 2%, 35% 0%, 40% 2%, 45% 1%, 50% 3%, 55% 1%, 60% 2%, 65% 0%, 70% 2%, 75% 1%, 80% 3%, 85% 1%, 90% 2%, 95% 0%, 100% 2%,
+        98% 10%, 100% 20%, 97% 30%, 100% 40%, 98% 50%, 100% 60%, 97% 70%, 100% 80%, 98% 90%, 100% 100%,
+        90% 98%, 80% 100%, 70% 97%, 60% 99%, 50% 97%, 40% 100%, 30% 98%, 20% 100%, 10% 97%, 0% 100%,
+        2% 90%, 0% 80%, 3% 70%, 1% 60%, 3% 50%, 0% 40%, 2% 30%, 0% 20%, 2% 10%
+    );
+}
+
+.view-section {
+    position: absolute; inset: 0;
+    display: none;
+    padding: 20px;
+}
+
+.view-section.active { display: block; }
+
+/* 启动封面 */
+#start-screen {
+    position: fixed; inset: 0; background: #000; z-index: 20000;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    color: var(--parchment); text-align: center; cursor: pointer;
+}
+#start-screen .seal { font-size: 5rem; margin-bottom: 20px; animation: pulse 2s infinite; }
+@keyframes pulse { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
