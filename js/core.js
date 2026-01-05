@@ -63,6 +63,10 @@ const Core = {
         }
     },
 
+    getRegionData(id) {
+        return DB.regions[id];
+    },
+
     saveState() {
         localStorage.setItem('math_map_unlocked', JSON.stringify(Array.from(this.state.unlocked)));
     },

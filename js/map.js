@@ -77,11 +77,9 @@ const MapEngine = {
         const data = DB.regions[id];
         if (!data) return;
 
-        // 解锁逻辑
-        Core.unlockRegion(id);
-        Core.updateSAN(-5);
+        // 仅触发 UI 详情弹窗，解锁逻辑移至理智检定
+        Core.updateSAN(-2); // 简单的观测也会微量降低理智
 
-        // 触发 UI 详情弹窗
         window.dispatchEvent(new CustomEvent('showDetails', { detail: data }));
     },
 

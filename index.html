@@ -153,17 +153,28 @@
         <!-- 详情弹窗 -->
         <div id="details-panel">
             <span class="close-btn" id="close-details">✕ CLOSE</span>
-            <h2 id="d-title"
-                style="font-family: 'MedievalSharp'; color: var(--blood); margin: 20px 0; font-size: 1.8rem;">调查结果</h2>
-            <div
-                style="background: white; padding: 10px; box-shadow: 2px 2px 15px rgba(0,0,0,0.2); transform: rotate(-1deg);">
+            <h2 id="d-title" style="font-family: 'MedievalSharp'; color: var(--blood); margin: 20px 0; font-size: 1.8rem;">调查结果</h2>
+            <div style="background: white; padding: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.2); transform: rotate(-1deg);">
                 <img id="d-img" src="" style="width: 100%; filter: sepia(0.8); display: block;">
             </div>
             <div style="margin-top: 20px;">
-                <p id="d-math"
-                    style="font-family: 'Crimson Text'; font-style: italic; background: rgba(0,0,0,0.05); padding: 10px; margin-top: 5px;">
-                </p>
+                <p id="d-math" style="font-family: 'Crimson Text'; font-style: italic; background: rgba(0,0,0,0.05); padding: 10px; margin-top: 5px;"></p>
                 <p id="d-desc" style="margin-top: 15px; line-height: 1.6;"></p>
+            </div>
+            <!-- 理智检定按钮 -->
+            <button id="sanity-check-btn" style="width: 100%; margin-top: 20px; padding: 12px; background: var(--blood); color: white; border: none; font-family: 'MedievalSharp'; cursor: pointer; display: none;">进行理智检定 (Unlock)</button>
+        </div>
+
+        <!-- 谜题模态框 -->
+        <div id="puzzle-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 5000; justify-content: center; align-items: center;">
+            <div class="brass-box" style="width: 380px; text-align: center; pointer-events: auto;">
+                <h3 style="font-family: 'MedievalSharp'; margin-bottom: 15px; color: #3e2e1a;">理智检定 (Sanity Check)</h3>
+                <p id="p-question" style="margin-bottom: 20px; font-style: italic; line-height: 1.4;"></p>
+                <input type="text" id="p-answer" placeholder="在此输入你的解析..." style="width: 100%; padding: 12px; margin-bottom: 20px; background: rgba(255,255,255,0.8); border: 2px solid #5d4a26; color: var(--ink); font-family: inherit;">
+                <div style="display: flex; gap: 15px;">
+                    <button id="p-submit" style="flex: 1; padding: 12px; background: var(--blood); color: white; border: none; cursor: pointer; font-weight: bold;">提交验证</button>
+                    <button id="p-cancel" style="flex: 1; padding: 12px; background: #4a3728; color: #f2e6ce; border: none; cursor: pointer;">放弃</button>
+                </div>
             </div>
         </div>
     </div>
@@ -237,14 +248,53 @@
             });
         }
 
+        let currentActiveRegionId = null;
+
         // 监听详情显示
         window.addEventListener('showDetails', (e) => {
             const data = e.detail;
+            currentActiveRegionId = data.id;
+            
             document.getElementById('d-title').innerText = data.title;
             document.getElementById('d-math').innerText = data.math;
             document.getElementById('d-desc').innerText = data.desc;
             document.getElementById('d-img').src = data.img;
+            
+            const unlockBtn = document.getElementById('sanity-check-btn');
+            const isUnlocked = Core.state.unlocked.has(data.id);
+            
+            if (unlockBtn) {
+                unlockBtn.style.display = isUnlocked ? 'none' : 'block';
+                unlockBtn.onclick = () => {
+                    document.getElementById('p-question').innerText = data.puzzle.q;
+                    document.getElementById('puzzle-modal').style.display = 'flex';
+                };
+            }
+            
             document.getElementById('details-panel').classList.add('open');
+        });
+
+        // 谜题提交
+        document.getElementById('p-submit').addEventListener('click', () => {
+            const ans = document.getElementById('p-answer').value.trim();
+            const regionData = Core.getRegionData(currentActiveRegionId);
+            
+            if (ans === regionData.puzzle.a) {
+                alert("理智检定通过。你成功解析了此处的数学法则。");
+                Core.unlockRegion(currentActiveRegionId);
+                document.getElementById('puzzle-modal').style.display = 'none';
+                document.getElementById('p-answer').value = "";
+                document.getElementById('sanity-check-btn').style.display = 'none';
+                Core.updateSAN(10); // 奖励理智
+            } else {
+                alert("解析错误！不可名状的力量正在侵蚀你的思维...");
+                Core.updateSAN(-20); // 扣除理智
+            }
+        });
+
+        document.getElementById('p-cancel').addEventListener('click', () => {
+            document.getElementById('puzzle-modal').style.display = 'none';
+            document.getElementById('p-answer').value = "";
         });
     </script>
 </body>
