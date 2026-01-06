@@ -19,6 +19,8 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            position: relative;
+            /* Ensure absolute children position correctly */
         }
 
         #viewport:active {
@@ -540,6 +542,7 @@
         import Core from './js/core.js';
         import MapEngine from './js/map.js';
         import ViewManager from './js/views.js';
+        import FogModule from './js/fog.js';
 
         // 监听应用启动
         window.addEventListener('app-start', () => {
@@ -547,6 +550,9 @@
                 Core.init();
                 MapEngine.init();
                 ViewManager.init();
+
+                const fog = new FogModule();
+                fog.init('viewport');
             } catch (err) {
                 console.error("Initialization error:", err);
             }

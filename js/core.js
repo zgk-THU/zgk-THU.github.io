@@ -36,6 +36,9 @@ const Core = {
         this.state.san = Math.max(0, Math.min(100, this.state.san + delta));
         this.updateSANUI();
         
+        // Broadcast SAN update
+        window.dispatchEvent(new CustomEvent('san-update', { detail: { san: this.state.san } }));
+
         if (this.state.san <= 0) {
             alert("【警告】认知崩坏。理智清零。");
             this.resetProject();
