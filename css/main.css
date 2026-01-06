@@ -2,6 +2,7 @@
     --ink: #1a1a1a;
     --blood: #8b0000;
     --parchment: #f2e6ce;
+    --parchment-dark: #dcc591;
     --brass: #c5a059;
 }
 
@@ -18,25 +19,33 @@ body {
     align-items: center;
 }
 
-/* 噪声与暗角层：必须 pointer-events: none */
+/* 噪声与暗角层 */
 #noise-overlay {
     position: fixed; inset: 0; pointer-events: none; z-index: 10000;
-    opacity: 0.05; background: url("https://www.transparenttextures.com/patterns/felt.png");
+    opacity: 0.08; background: url("https://www.transparenttextures.com/patterns/felt.png");
 }
 
 .vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 9999;
-    background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.5) 100%);
+    background: 
+        radial-gradient(circle, transparent 30%, rgba(0,0,0,0.4) 100%),
+        radial-gradient(circle at 20% 20%, rgba(139,0,0,0.05) 0%, transparent 20%);
 }
 
+/* 深度羊皮纸容器 */
 #paper-container {
     position: relative;
     width: 98vw; height: 96vh;
     background: var(--parchment);
-    background-image: url("https://www.transparenttextures.com/patterns/cream-paper.png");
-    box-shadow: 0 0 50px rgba(0,0,0,0.5);
+    background-image: 
+        url("https://www.transparenttextures.com/patterns/cream-paper.png"),
+        radial-gradient(circle at 15% 15%, var(--parchment-dark) 0%, transparent 30%),
+        radial-gradient(circle at 85% 85%, var(--parchment-dark) 0%, transparent 25%);
+    box-shadow: 0 0 60px rgba(0,0,0,0.6), inset 0 0 100px rgba(0,0,0,0.1);
     overflow: hidden;
     z-index: 1;
+    transition: filter 0.5s;
+    
     /* 撕裂边缘效果 */
     clip-path: polygon(
         0% 2%, 5% 0%, 10% 2%, 15% 1%, 20% 3%, 25% 1%, 30% 2%, 35% 0%, 40% 2%, 45% 1%, 50% 3%, 55% 1%, 60% 2%, 65% 0%, 70% 2%, 75% 1%, 80% 3%, 85% 1%, 90% 2%, 95% 0%, 100% 2%,
@@ -46,19 +55,53 @@ body {
     );
 }
 
+/* 视图切换核心 */
 .view-section {
     position: absolute; inset: 0;
     display: none;
     padding: 20px;
+    background-image: radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.05) 100%);
 }
-
 .view-section.active { display: block; }
 
-/* 启动封面 */
+/* 启动封面 - 从教科书到门户的转换 */
 #start-screen {
-    position: fixed; inset: 0; background: #000; z-index: 20000;
+    position: fixed; inset: 0; background: #fdfdfd; z-index: 20000;
     display: flex; flex-direction: column; justify-content: center; align-items: center;
-    color: var(--parchment); text-align: center; cursor: pointer;
+    cursor: pointer; transition: background 1.5s ease;
 }
-#start-screen .seal { font-size: 5rem; margin-bottom: 20px; animation: pulse 2s infinite; }
-@keyframes pulse { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
+
+.textbook-cover {
+    width: 380px; height: 530px;
+    background-image: url('../assets/教科书封面.png');
+    background-size: cover; background-position: center;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.2), 0 5px 10px rgba(0,0,0,0.1);
+    border-radius: 2px;
+    transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    z-index: 1;
+}
+
+.textbook-cover::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle, transparent 50%, rgba(0,0,0,0.1) 100%);
+    pointer-events: none;
+}
+
+/* 腐化/传送门内容 */
+.portal-content {
+    position: absolute; opacity: 0; transform: scale(0.8);
+    transition: all 1.2s ease; text-align: center; pointer-events: none;
+}
+.portal-content h2 { font-family: 'MedievalSharp'; color: var(--parchment); letter-spacing: 5px; margin-top: 20px; }
+
+/* 激活转换状态 */
+#start-screen.corrupted { background: #000; }
+#start-screen.corrupted .textbook-cover {
+    filter: grayscale(1) contrast(3) invert(1) blur(3px);
+    transform: scale(1.2) rotate(3deg); opacity: 0;
+}
+#start-screen.corrupted .portal-content { opacity: 1; transform: scale(1); }
+
+.seal { font-family: 'MedievalSharp'; font-size: 8rem; color: var(--blood); animation: pulse 2s infinite; text-shadow: 0 0 30px var(--blood); }
+@keyframes pulse { 0% { opacity: 0.3; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0.3; transform: scale(0.95); } }
