@@ -1,632 +1,410 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>【调查卷宗 Ω-116】高中数学·克苏鲁博物学图鉴</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,700;1,400&family=MedievalSharp&family=Zhi+Mang+Xing&family=Noto+Serif+SC:wght@300;600&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css">
-    <link rel="stylesheet" href="css/ui.css">
+    <title>高中数学知识地图 - Demo</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
     <style>
-        /* 地图专用 SVG 样式 */
-        #viewport {
-            width: 100%;
-            height: 100%;
-            cursor: grab;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            overflow: hidden;
+        }
+        
+        #map {
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        /* 自定义标记样式 */
+        .topic-marker {
             display: flex;
-            justify-content: center;
             align-items: center;
-            position: relative;
-            /* Ensure absolute children position correctly */
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
         }
-
-        #viewport:active {
-            cursor: grabbing;
+        
+        .topic-marker:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.4);
         }
-
-        .map-region {
-            stroke: var(--ink);
-            stroke-width: 1.5;
-            fill-opacity: 0.15;
-            filter: url(#handdrawn);
-            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
-            mix-blend-mode: multiply;
-        }
-
-        .map-region:hover {
-            fill-opacity: 0.5;
-            stroke: var(--blood);
-            stroke-width: 2.5;
-            filter: url(#inkbleed);
-        }
-
-        .region-label {
-            font-family: 'MedievalSharp';
+        
+        .topic-marker.level-0 {
+            width: 120px;
+            height: 120px;
             font-size: 14px;
-            pointer-events: none;
-            fill: var(--ink);
-            text-anchor: middle;
-            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5);
-        }
-
-        .map-decoration {
-            pointer-events: none;
-            opacity: 0.4;
-            filter: url(#handdrawn);
-        }
-
-        .grid-line {
-            stroke: rgba(0, 0, 0, 0.08);
-            stroke-width: 0.5;
-            stroke-dasharray: 5, 5;
-        }
-
-        /* 防护装备界面样式 */
-        #gear-screen {
-            position: fixed;
-            inset: 0;
-            background: var(--parchment);
-            z-index: 15000;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 40px;
             text-align: center;
+            padding: 10px;
+            line-height: 1.3;
+        }
+        
+        .topic-marker.level-1 {
+            width: 80px;
+            height: 80px;
+            font-size: 11px;
+            text-align: center;
+            padding: 8px;
+            line-height: 1.2;
+        }
+        
+        .topic-marker.level-2 {
+            width: 60px;
+            height: 60px;
+            font-size: 9px;
+            text-align: center;
+            padding: 5px;
+            line-height: 1.1;
+        }
+        
+        /* 信息面板 */
+        #info-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 320px;
+            max-height: 80vh;
+            background: rgba(30, 30, 50, 0.95);
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 20px;
+            z-index: 1000;
             overflow-y: auto;
-            background-image: url("https://www.transparenttextures.com/patterns/cream-paper.png");
-        }
-
-        .gear-container {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 25px;
-            justify-content: center;
-            margin: 30px 0;
-            max-width: 1100px;
-        }
-
-        .gear-item {
-            width: 220px;
-            padding: 25px;
-            background: white;
-            border: 1px solid #dcc591;
-            box-shadow: 8px 8px 20px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease;
-            position: relative;
-            transform: rotate(var(--r, 0deg));
-        }
-
-        .gear-item:hover {
-            transform: translateY(-8px) rotate(0deg);
-            box-shadow: 12px 12px 30px rgba(0, 0, 0, 0.15);
-            z-index: 2;
-        }
-
-        .gear-item img {
-            width: 100%;
-            height: 140px;
-            object-fit: contain;
-            margin-bottom: 15px;
-        }
-
-        .gear-item h4 {
-            font-family: 'MedievalSharp';
-            color: var(--blood);
-            margin-bottom: 10px;
-            font-size: 1.2rem;
-        }
-
-        .gear-item p {
-            font-size: 0.9rem;
-            line-height: 1.5;
-            color: var(--ink);
-            font-family: 'Crimson Text', serif;
-        }
-
-        .enter-btn {
-            margin-top: 30px;
-            padding: 15px 50px;
-            background: var(--blood);
-            color: white;
-            border: none;
-            font-family: 'MedievalSharp';
-            font-size: 1.6rem;
-            cursor: pointer;
-            box-shadow: 0 5px 20px rgba(139, 0, 0, 0.4);
-            transition: all 0.3s;
-        }
-
-        .enter-btn:hover {
-            background: #a30000;
-            transform: scale(1.05);
-            box-shadow: 0 8px 25px rgba(139, 0, 0, 0.5);
-        }
-
-        /* 警告界面样式 */
-        #warning-screen {
-            position: fixed;
-            inset: 0;
-            background: #000;
-            z-index: 17000;
             display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: #ccc;
-            padding: 40px;
-            text-align: left;
-            background-image: radial-gradient(circle at center, #1a0000 0%, #000 100%);
         }
-
-        .warning-box {
-            max-width: 900px;
-            background: rgba(20, 20, 20, 0.8);
-            border: 1px solid var(--blood);
-            padding: 40px;
-            box-shadow: 0 0 50px rgba(139, 0, 0, 0.2);
-            position: relative;
-        }
-
-        .warning-box img {
-            width: 100%;
-            margin-bottom: 25px;
-            filter: grayscale(0.3) contrast(1.2);
-            border-bottom: 1px solid #333;
-        }
-
-        .warning-text h3 {
-            font-family: 'MedievalSharp';
-            color: var(--blood);
-            font-size: 2rem;
-            margin-bottom: 20px;
-            text-align: center;
-        }
-
-        .warning-text p {
-            line-height: 1.8;
-            margin-bottom: 15px;
-            font-size: 1.1rem;
-        }
-
-        .ack-btn {
+        
+        #info-panel.active {
             display: block;
-            margin: 30px auto 0;
-            padding: 12px 60px;
-            background: transparent;
-            color: var(--blood);
-            border: 2px solid var(--blood);
-            font-family: 'MedievalSharp';
-            font-size: 1.2rem;
-            cursor: pointer;
-            transition: all 0.3s;
         }
-
-        .ack-btn:hover {
-            background: var(--blood);
-            color: white;
-            box-shadow: 0 0 20px var(--blood);
+        
+        #info-panel h2 {
+            color: #fff;
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid;
+        }
+        
+        #info-panel .children-list {
+            list-style: none;
+        }
+        
+        #info-panel .children-list li {
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: rgba(255,255,255,0.05);
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        #info-panel .children-list li:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        
+        #close-panel {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 24px;
+            height: 24px;
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        
+        #close-panel:hover {
+            color: #fff;
+        }
+        
+        /* 缩放提示 */
+        #zoom-hint {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 13px;
+            z-index: 1000;
+        }
+        
+        /* 标题 */
+        #title {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+        
+        #title h1 {
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+        
+        #title p {
+            font-size: 12px;
+            color: #888;
+        }
+        
+        /* 连接线样式 */
+        .connection-line {
+            stroke: rgba(255,255,255,0.2);
+            stroke-width: 2;
+            fill: none;
         }
     </style>
 </head>
-
 <body>
 
-    <div id="noise-overlay"></div>
-    <div class="vignette"></div>
+<div id="title">
+    <h1>📐 高中数学知识地图</h1>
+    <p>缩放查看更多细节 | 点击节点查看子章节</p>
+</div>
 
-    <!-- 启动封面 -->
-    <div id="start-screen">
-        <div class="textbook-cover"></div>
-        <div class="portal-content">
-            <div class="seal">Ω</div>
-            <h2>CLASSIFIED: MATH MAP</h2>
-            <p style="color: var(--parchment); font-style: italic; margin-top: 10px;">点击以穿透表象...</p>
-        </div>
-    </div>
+<div id="map"></div>
 
-    <!-- 1.5 警告界面 -->
-    <div id="warning-screen">
-        <div class="warning-box">
-            <img src="assets/警告.png" alt="深海警告">
-            <div class="warning-text">
-                <h3>⚠️ 调查员警告</h3>
-                <p>有些深海海域即便穿着防护服，对于普通人来说也是极其危险的！</p>
-                <p>许多数学家能够不穿防护服来到深海，是因为他们天生是“两栖生物”。如果你在深渊中遇到求救者，请尽力将他们带回常识的海滩。</p>
-                <p style="font-size: 0.9rem; color: #666; font-style: italic;">（注：许多对理智的损伤是不可逆转的。一旦进入，后果自负。）</p>
-            </div>
-            <button id="ack-warning-btn" class="ack-btn">[ 我已阅读警告，准备装备 ]</button>
-        </div>
-    </div>
+<div id="info-panel">
+    <button id="close-panel">×</button>
+    <h2 id="panel-title">标题</h2>
+    <ul class="children-list" id="children-list"></ul>
+</div>
 
-    <!-- 前期准备：防护装备界面 -->
-    <div id="gear-screen">
-        <h2 style="font-family: 'MedievalSharp'; font-size: 2.8rem; color: var(--ink); letter-spacing: 4px;">前期准备：防护装备确认
-        </h2>
-        <div style="width: 100px; height: 2px; background: var(--blood); margin: 20px 0;"></div>
-        <p style="font-style: italic; max-width: 600px; line-height: 1.6;">
-            在进入深海海域前，请确保你的防护措施已经到位。高维数学的逻辑辐射足以在瞬间蒸发未受保护的理智。
-        </p>
+<div id="zoom-hint">
+    🔍 滚轮缩放 | 当前层级: <span id="current-zoom">专题</span>
+</div>
 
-        <div class="gear-container">
-            <div class="gear-item" style="--r: -1deg;">
-                <div style="font-size: 3.5rem; margin-bottom: 10px;">🎭</div>
-                <h4>思维氧气瓶</h4>
-                <p>防止因深度思考导致的大脑缺氧。逻辑的真空带比深海更冷。</p>
-            </div>
-            <div class="gear-item" style="--r: 1.5deg;">
-                <div style="font-size: 3.5rem; margin-bottom: 10px;">🪖</div>
-                <h4>概念屏蔽头盔</h4>
-                <p>阻隔过载的高深数学信息对大脑皮层的直接冲击。保持理智的屏障。</p>
-            </div>
-            <div class="gear-item" style="--r: -0.5deg;">
-                <img src="assets/防护服.png" style="filter: contrast(1.1) sepia(0.2);">
-                <h4>全域防护服</h4>
-                <p>防止数学规则对身心的腐蚀。只有它是你最后的血肉边疆。</p>
-            </div>
-            <div class="gear-item" style="--r: 2deg;">
-                <div style="font-size: 3.5rem; margin-bottom: 10px;">🕯️</div>
-                <h4>定理提灯</h4>
-                <p>点燃公理提取的圣火。它是你在真理之海中航行的信念支柱。</p>
-            </div>
-        </div>
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-        <button id="enter-map-btn" class="enter-btn">[ 接受授权，进入世界 ]</button>
-        <p style="margin-top: 30px; font-size: 0.9rem; opacity: 0.7; font-family: 'Zhi Mang Xing', cursive;">
-            “我就是个学计算机的大学生，你们让让我吧...”
-        </p>
-    </div>
+<script type="module">
+import { knowledgeTree, topicColors } from './js/knowledge_data.js';
 
-    <div id="paper-container">
-        <!-- HUD 导航 -->
-        <header id="hud">
-            <div class="hud-left">
-                <div class="brass-box">
-                    <span style="font-family: 'MedievalSharp'; font-size: 1.2rem;">理智 (SAN): <span
-                            id="san-val">100</span></span>
-                    <div style="width: 120px; height: 4px; background: rgba(0,0,0,0.2); margin-top: 5px;">
-                        <div id="san-fill"
-                            style="width: 100%; height: 100%; background: var(--blood); transition: width 0.5s;"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="hud-right">
-                <div class="brass-box nav-tabs" id="nav-tabs">
-                    <span class="nav-tab active" data-view="map">调查地图</span>
-                    <span class="nav-tab" data-view="bestiary">异生物志</span>
-                    <span class="nav-tab" data-view="journal">调查日志</span>
-                </div>
-            </div>
-        </header>
+// 初始化地图
+const map = L.map('map', {
+    crs: L.CRS.Simple,
+    minZoom: -2,
+    maxZoom: 3,
+    zoomSnap: 0.5,
+    zoomDelta: 0.5
+});
 
-        <!-- 1. 地图视图 -->
-        <section id="map-view" class="view-section active" style="display: flex;">
-            <div id="viewport">
-                <svg id="map-svg" viewBox="0 0 1000 800" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <!-- 符号库：山脉 -->
-                        <symbol id="mountain" viewBox="0 0 50 30">
-                            <path d="M5,25 L25,5 L45,25 M15,25 L25,15 L35,25" fill="none" stroke="black"
-                                stroke-width="1.5" />
-                        </symbol>
-                        <!-- 符号库：波浪 -->
-                        <symbol id="waves" viewBox="0 0 40 10">
-                            <path d="M0,5 Q5,0 10,5 T20,5 T30,5 T40,5" fill="none" stroke="black" stroke-width="1" />
-                        </symbol>
+// 设置视图范围
+const bounds = [[0, 0], [550, 850]];
+map.fitBounds(bounds);
+map.setMaxBounds([[-100, -100], [650, 950]]);
 
-                        <!-- 高级手绘滤镜 -->
-                        <filter id="handdrawn">
-                            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" result="noise" />
-                            <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" />
-                        </filter>
+// 存储所有标记层
+const layers = {
+    level0: L.layerGroup().addTo(map),  // 专题
+    level1: L.layerGroup(),              // 章节
+    level2: L.layerGroup(),              // 小节
+    connections: L.layerGroup().addTo(map)  // 连接线
+};
 
-                        <!-- 墨水晕染滤镜 -->
-                        <filter id="inkbleed">
-                            <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur" />
-                            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"
-                                result="ink" />
-                            <feComposite in="SourceGraphic" in2="ink" operator="over" />
-                        </filter>
+// 创建自定义图标
+function createMarkerIcon(node, parentColor = null) {
+    const color = parentColor || topicColors[node.id] || '#666';
+    const levelClass = `level-${node.level}`;
+    
+    // 截取显示名称
+    let displayName = node.name;
+    if (node.level === 0) {
+        displayName = node.name.replace('专题', '').replace(/[一二三四五六七八九十]+\s*/, '');
+    } else if (node.level >= 1) {
+        displayName = node.name.replace(/^\d+\.\d+\s*/, '');
+    }
+    
+    // 限制长度
+    if (displayName.length > 12) {
+        displayName = displayName.substring(0, 10) + '...';
+    }
+    
+    return L.divIcon({
+        className: '',
+        html: `<div class="topic-marker ${levelClass}" style="background: ${color};">${displayName}</div>`,
+        iconSize: node.level === 0 ? [120, 120] : (node.level === 1 ? [80, 80] : [60, 60]),
+        iconAnchor: node.level === 0 ? [60, 60] : (node.level === 1 ? [40, 40] : [30, 30])
+    });
+}
 
-                        <!-- 贴图 Patterns -->
-                        <pattern id="pat-sets" patternUnits="objectBoundingBox" width="1" height="1">
-                            <image href="assets/集合章鱼.png" width="100%" height="100%"
-                                preserveAspectRatio="xMidYMid slice" opacity="0.3" filter="sepia(1)" />
-                        </pattern>
-                        <pattern id="pat-logic" patternUnits="objectBoundingBox" width="1" height="1">
-                            <image href="assets/计数之手.png" width="100%" height="100%"
-                                preserveAspectRatio="xMidYMid slice" opacity="0.3" filter="sepia(1)" />
-                        </pattern>
-                        <pattern id="pat-functions" patternUnits="objectBoundingBox" width="1" height="1">
-                            <image href="assets/函树.png" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"
-                                opacity="0.3" filter="sepia(1)" />
-                        </pattern>
-                        <pattern id="pat-geometry" patternUnits="objectBoundingBox" width="1" height="1">
-                            <image href="assets/勾股定理.png" width="100%" height="100%"
-                                preserveAspectRatio="xMidYMid slice" opacity="0.3" filter="sepia(1)" />
-                        </pattern>
-                        <pattern id="pat-chaos" patternUnits="objectBoundingBox" width="1" height="1">
-                            <image href="assets/杨辉三角.png" width="100%" height="100%"
-                                preserveAspectRatio="xMidYMid slice" opacity="0.3" filter="sepia(1)" />
-                        </pattern>
-                        <pattern id="pat-spiral" patternUnits="objectBoundingBox" width="1" height="1">
-                            <image href="assets/i海马.png" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"
-                                opacity="0.3" filter="sepia(1)" />
-                        </pattern>
-                    </defs>
-
-                    <g id="map-g">
-                        <!-- 经纬网格 -->
-                        <g class="grid-layer">
-                            <path class="grid-line" d="M0,200 L1000,200 M0,400 L1000,400 M0,600 L1000,600" />
-                            <path class="grid-line" d="M250,0 L250,800 M500,0 L500,800 M750,0 L750,800" />
-                            <circle cx="500" cy="400" r="300" class="grid-line" fill="none" />
-                        </g>
-
-                        <!-- 海域装饰 -->
-                        <g class="map-decoration">
-                            <use href="#waves" x="100" y="150" width="40" height="10" />
-                            <use href="#waves" x="120" y="160" width="40" height="10" />
-                            <use href="#waves" x="800" y="100" width="40" height="10" />
-                            <use href="#waves" x="850" y="600" width="40" height="10" />
-                        </g>
-
-                        <!-- 山脉装饰 -->
-                        <g class="map-decoration">
-                            <use href="#mountain" x="420" y="320" width="50" height="30" />
-                            <use href="#mountain" x="460" y="310" width="50" height="30" />
-                            <use href="#mountain" x="500" y="330" width="50" height="30" />
-                        </g>
-
-                        <!-- 手写边缘注记 (Marginalia) -->
-                        <g class="marginalia"
-                            style="font-family: 'Zhi Mang Xing', cursive; fill: rgba(0,0,0,0.3); font-size: 16px; pointer-events: none;">
-                            <text x="50" y="50" transform="rotate(-5, 50, 50)">"注意：此处空间曲率 > 0"</text>
-                            <text x="800" y="750" transform="rotate(2, 800, 750)">"数列的尽头是..."</text>
-                            <text x="50" y="750" transform="rotate(-2, 50, 750)">"谁在凝视 i？"</text>
-                            <text x="850" y="50" transform="rotate(5, 850, 50)">"集合在闭合..."</text>
-                        </g>
-
-                        <!-- 地图板块 -->
-                        <path class="map-region" data-id="sets" fill="url(#pat-sets)"
-                            d="M100,500 Q200,400 350,550 T300,750 Q150,780 80,600 Z" />
-                        <path class="map-region" data-id="logic" fill="url(#pat-logic)"
-                            d="M300,550 Q450,480 550,600 T500,780 Q350,820 280,700 Z" />
-                        <path class="map-region" data-id="functions" fill="url(#pat-functions)"
-                            d="M600,150 Q800,50 950,300 T850,650 Q700,750 600,600 Q500,400 600,150 Z" />
-                        <path class="map-region" data-id="geometry" fill="url(#pat-geometry)"
-                            d="M380,300 L650,280 L620,550 L350,530 Z" />
-                        <path class="map-region" data-id="chaos" fill="url(#pat-chaos)"
-                            d="M350,50 C550,10 850,50 900,250 L650,350 L350,280 Z" />
-                        <path class="map-region" data-id="spiral" fill="url(#pat-spiral)"
-                            d="M50,100 C150,50 350,150 300,450 L100,550 Z" />
-
-                        <!-- 标签 -->
-                        <g class="labels">
-                            <text x="220" y="650" class="region-label">集合群岛 (SETS)</text>
-                            <text x="420" y="720" class="region-label">逻辑荒原 (LOGIC)</text>
-                            <text x="780" y="450" class="region-label">函树森林 (FUNC)</text>
-                            <text x="480" y="420" class="region-label">几何遗迹 (GEOM)</text>
-                            <text x="580" y="150" class="region-label">混沌赌场 (CHAOS)</text>
-                            <text x="180" y="320" class="region-label">无穷螺旋 (SPIRAL)</text>
-                        </g>
-                    </g>
-                </svg>
-            </div>
-        </section>
-
-        <!-- 2. 博物志视图 -->
-        <section id="bestiary-view" class="view-section"
-            style="background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png'); overflow-y: auto;">
-            <div class="bestiary-grid" id="bestiary-grid"></div>
-        </section>
-
-        <!-- 3. 日志视图 -->
-        <section id="journal-view" class="view-section" style="overflow-y: auto;">
-            <div id="journal-container"></div>
-        </section>
-
-        <!-- 详情弹窗 -->
-        <div id="details-panel">
-            <span class="close-btn" id="close-details">✕ CLOSE</span>
-            <h2 id="d-title"
-                style="font-family: 'MedievalSharp'; color: var(--blood); margin: 20px 0; font-size: 1.8rem;">调查结果</h2>
-            <div
-                style="background: white; padding: 10px; box-shadow: 2px 2px 15px rgba(0,0,0,0.2); transform: rotate(-1deg);">
-                <img id="d-img" src="" style="width: 100%; filter: sepia(0.8); display: block;">
-            </div>
-            <div style="margin-top: 20px;">
-                <p id="d-math"
-                    style="font-family: 'Crimson Text'; font-style: italic; background: rgba(0,0,0,0.05); padding: 10px; margin-top: 5px;">
-                </p>
-                <p id="d-desc" style="margin-top: 15px; line-height: 1.6;"></p>
-            </div>
-            <!-- 理智检定按钮 -->
-            <button id="sanity-check-btn"
-                style="width: 100%; margin-top: 20px; padding: 12px; background: var(--blood); color: white; border: none; font-family: 'MedievalSharp'; cursor: pointer; display: none;">进行理智检定
-                (Unlock)</button>
-        </div>
-
-        <!-- 谜题模态框 -->
-        <div id="puzzle-modal"
-            style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 5000; justify-content: center; align-items: center;">
-            <div class="brass-box" style="width: 380px; text-align: center; pointer-events: auto;">
-                <h3 style="font-family: 'MedievalSharp'; margin-bottom: 15px; color: #3e2e1a;">理智检定 (Sanity Check)</h3>
-                <p id="p-question" style="margin-bottom: 20px; font-style: italic; line-height: 1.4;"></p>
-                <input type="text" id="p-answer" placeholder="在此输入你的解析..."
-                    style="width: 100%; padding: 12px; margin-bottom: 20px; background: rgba(255,255,255,0.8); border: 2px solid #5d4a26; color: var(--ink); font-family: inherit;">
-                <div style="display: flex; gap: 15px;">
-                    <button id="p-submit"
-                        style="flex: 1; padding: 12px; background: var(--blood); color: white; border: none; cursor: pointer; font-weight: bold;">提交验证</button>
-                    <button id="p-cancel"
-                        style="flex: 1; padding: 12px; background: #4a3728; color: #f2e6ce; border: none; cursor: pointer;">放弃</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 初始化脚本 -->
-    <script>
-        (function () {
-            const isFileProtocol = window.location.protocol === 'file:';
-
-            window.addEventListener('DOMContentLoaded', () => {
-                const startScreen = document.getElementById('start-screen');
-                const warningScreen = document.getElementById('warning-screen');
-                const ackWarningBtn = document.getElementById('ack-warning-btn');
-                const gearScreen = document.getElementById('gear-screen');
-                const enterMapBtn = document.getElementById('enter-map-btn');
-
-                if (startScreen) {
-                    if (isFileProtocol) {
-                        startScreen.innerHTML += '<div style="color: #ff4d4d; margin-top: 20px; background: rgba(0,0,0,0.7); padding: 15px; border: 1px solid #ff4d4d; max-width: 80%; line-height: 1.5; font-size: 0.9rem;">' +
-                            '<strong>[ 访问受阻 ]</strong><br>' +
-                            '检测到本地文件协议。由于浏览器安全限制，模块化归档无法直接加载。<br>' +
-                            '请使用 <strong>Live Server</strong> (VS Code 扩展) 或其他本地服务器打开此项目。' +
-                            '</div>';
-                    }
-
-                    startScreen.addEventListener('click', function () {
-                        if (isFileProtocol) {
-                            alert("请使用本地服务器打开（如 VS Code Live Server），否则模块化脚本无法加载。");
-                            return;
+// 获取父节点颜色
+function getParentColor(nodeId) {
+    for (const topic of knowledgeTree) {
+        if (topic.children) {
+            for (const section of topic.children) {
+                if (section.id === nodeId) {
+                    return topicColors[topic.id];
+                }
+                if (section.children) {
+                    for (const sub of section.children) {
+                        if (sub.id === nodeId) {
+                            return topicColors[topic.id];
                         }
-
-                        // 触发腐化转换效果
-                        this.classList.add('corrupted');
-
-                        setTimeout(() => {
-                            this.style.opacity = '0';
-                            setTimeout(() => {
-                                this.style.display = 'none';
-                                // 第一步：显示警告界面
-                                if (warningScreen) {
-                                    warningScreen.style.display = 'flex';
-                                }
-                            }, 800);
-                        }, 1800); // 增加停留时间展示转换效果
-                    });
+                    }
                 }
-
-                // 警告界面 -> 装备界面
-                if (ackWarningBtn) {
-                    ackWarningBtn.addEventListener('click', () => {
-                        warningScreen.style.opacity = '0';
-                        setTimeout(() => {
-                            warningScreen.style.display = 'none';
-                            if (gearScreen) {
-                                gearScreen.style.display = 'flex';
-                            }
-                        }, 500);
-                    });
-                }
-
-                if (enterMapBtn) {
-                    enterMapBtn.addEventListener('click', () => {
-                        gearScreen.style.opacity = '0';
-                        setTimeout(() => {
-                            gearScreen.style.display = 'none';
-                            // 广播应用启动事件
-                            window.dispatchEvent(new CustomEvent('app-start'));
-                        }, 500);
-                    });
-                }
-            });
-        })();
-    </script>
-
-    <script type="module">
-        import Core from './js/core.js';
-        import MapEngine from './js/map.js';
-        import ViewManager from './js/views.js';
-        import FogModule from './js/fog.js';
-
-        // 监听应用启动
-        window.addEventListener('app-start', () => {
-            try {
-                Core.init();
-                MapEngine.init();
-                ViewManager.init();
-
-                const fog = new FogModule();
-                fog.init('viewport');
-            } catch (err) {
-                console.error("Initialization error:", err);
             }
-        });
+        }
+    }
+    return null;
+}
 
-        // 导航切换监听
-        const navTabs = document.getElementById('nav-tabs');
-        if (navTabs) {
-            navTabs.addEventListener('click', (e) => {
-                const tab = e.target.closest('.nav-tab');
-                if (tab) {
-                    const view = tab.dataset.view;
-                    Core.switchView(view);
+// 显示信息面板
+function showInfoPanel(node, color) {
+    const panel = document.getElementById('info-panel');
+    const title = document.getElementById('panel-title');
+    const list = document.getElementById('children-list');
+    
+    title.textContent = node.name;
+    title.style.borderColor = color;
+    
+    list.innerHTML = '';
+    
+    if (node.children && node.children.length > 0) {
+        node.children.forEach(child => {
+            const li = document.createElement('li');
+            li.textContent = child.name;
+            li.onclick = () => {
+                // 跳转到子节点位置
+                map.setView([child.y, child.x], map.getZoom() + 1, { animate: true });
+            };
+            list.appendChild(li);
+        });
+    } else {
+        const li = document.createElement('li');
+        li.textContent = '（暂无子章节）';
+        li.style.opacity = '0.5';
+        list.appendChild(li);
+    }
+    
+    panel.classList.add('active');
+}
+
+// 创建标记
+function createMarkers() {
+    knowledgeTree.forEach(topic => {
+        const color = topicColors[topic.id];
+        
+        // Level 0: 专题
+        const marker0 = L.marker([topic.y, topic.x], {
+            icon: createMarkerIcon(topic)
+        }).on('click', () => showInfoPanel(topic, color));
+        
+        layers.level0.addLayer(marker0);
+        
+        // Level 1: 章节
+        if (topic.children) {
+            topic.children.forEach(section => {
+                const marker1 = L.marker([section.y, section.x], {
+                    icon: createMarkerIcon(section, color)
+                }).on('click', () => showInfoPanel(section, color));
+                
+                layers.level1.addLayer(marker1);
+                
+                // 连接线 (Level 0 -> Level 1)
+                const line = L.polyline([[topic.y, topic.x], [section.y, section.x]], {
+                    color: color,
+                    weight: 2,
+                    opacity: 0.3,
+                    dashArray: '5, 5'
+                });
+                layers.connections.addLayer(line);
+                
+                // Level 2: 小节
+                if (section.children) {
+                    section.children.forEach(subsection => {
+                        const marker2 = L.marker([subsection.y, subsection.x], {
+                            icon: createMarkerIcon(subsection, color)
+                        }).on('click', () => showInfoPanel(subsection, color));
+                        
+                        layers.level2.addLayer(marker2);
+                        
+                        // 连接线 (Level 1 -> Level 2)
+                        const line2 = L.polyline([[section.y, section.x], [subsection.y, subsection.x]], {
+                            color: color,
+                            weight: 1,
+                            opacity: 0.2,
+                            dashArray: '3, 3'
+                        });
+                        layers.connections.addLayer(line2);
+                    });
                 }
             });
         }
+    });
+}
 
-        // 详情面板关闭
-        const closeDetails = document.getElementById('close-details');
-        if (closeDetails) {
-            closeDetails.addEventListener('click', () => {
-                document.getElementById('details-panel').classList.remove('open');
-            });
-        }
+// 根据缩放级别显示/隐藏层
+function updateVisibleLayers() {
+    const zoom = map.getZoom();
+    const zoomHint = document.getElementById('current-zoom');
+    
+    if (zoom < 0) {
+        // 只显示专题
+        map.addLayer(layers.level0);
+        map.removeLayer(layers.level1);
+        map.removeLayer(layers.level2);
+        zoomHint.textContent = '专题概览';
+    } else if (zoom < 1.5) {
+        // 显示专题 + 章节
+        map.addLayer(layers.level0);
+        map.addLayer(layers.level1);
+        map.removeLayer(layers.level2);
+        zoomHint.textContent = '章节视图';
+    } else {
+        // 显示所有
+        map.addLayer(layers.level0);
+        map.addLayer(layers.level1);
+        map.addLayer(layers.level2);
+        zoomHint.textContent = '详细视图';
+    }
+}
 
-        let currentActiveRegionId = null;
+// 关闭面板
+document.getElementById('close-panel').onclick = () => {
+    document.getElementById('info-panel').classList.remove('active');
+};
 
-        // 监听详情显示
-        window.addEventListener('showDetails', (e) => {
-            const data = e.detail;
-            currentActiveRegionId = data.id;
+// 初始化
+createMarkers();
+updateVisibleLayers();
 
-            document.getElementById('d-title').innerText = data.title;
-            document.getElementById('d-math').innerText = data.math;
-            document.getElementById('d-desc').innerText = data.desc;
-            document.getElementById('d-img').src = data.img;
+// 监听缩放事件
+map.on('zoomend', updateVisibleLayers);
 
-            const unlockBtn = document.getElementById('sanity-check-btn');
-            const isUnlocked = Core.state.unlocked.has(data.id);
+// 添加背景网格
+const gridLayer = L.layerGroup();
+for (let i = 0; i <= 850; i += 100) {
+    L.polyline([[0, i], [550, i]], { color: '#333', weight: 1, opacity: 0.3 }).addTo(gridLayer);
+}
+for (let i = 0; i <= 550; i += 100) {
+    L.polyline([[i, 0], [i, 850]], { color: '#333', weight: 1, opacity: 0.3 }).addTo(gridLayer);
+}
+gridLayer.addTo(map);
+gridLayer.bringToBack();
+</script>
 
-            if (unlockBtn) {
-                unlockBtn.style.display = isUnlocked ? 'none' : 'block';
-                unlockBtn.onclick = () => {
-                    document.getElementById('p-question').innerText = data.puzzle.q;
-                    document.getElementById('puzzle-modal').style.display = 'flex';
-                };
-            }
-
-            document.getElementById('details-panel').classList.add('open');
-        });
-
-        // 谜题提交
-        document.getElementById('p-submit').addEventListener('click', () => {
-            const ans = document.getElementById('p-answer').value.trim();
-            const regionData = Core.getRegionData(currentActiveRegionId);
-
-            if (ans === regionData.puzzle.a) {
-                alert("理智检定通过。你成功解析了此处的数学法则。");
-                Core.unlockRegion(currentActiveRegionId);
-                document.getElementById('puzzle-modal').style.display = 'none';
-                document.getElementById('p-answer').value = "";
-                document.getElementById('sanity-check-btn').style.display = 'none';
-                Core.updateSAN(10); // 奖励理智
-            } else {
-                alert("解析错误！不可名状的力量正在侵蚀你的思维...");
-                Core.updateSAN(-20); // 扣除理智
-            }
-        });
-
-        document.getElementById('p-cancel').addEventListener('click', () => {
-            document.getElementById('puzzle-modal').style.display = 'none';
-            document.getElementById('p-answer').value = "";
-        });
-    </script>
 </body>
-
 </html>
